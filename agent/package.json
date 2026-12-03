@@ -1,0 +1,17 @@
+{
+  "name": "scaredy-agent",
+  "version": "0.1.0",
+  "description": "Send and receive files with Scaredy GmCat from an AI agent or script. Direct only: straight between devices, never stored on a server.",
+  "type": "module",
+  "bin": { "scaredy-agent": "scaredy-agent.mjs" },
+  "files": ["scaredy-agent.mjs", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "dependencies": { "node-datachannel": "0.33.6" },
+  "scripts": { "test": "node test/browser-test.cjs ./.test-out" },
+  "keywords": ["file-transfer", "webrtc", "p2p", "ai-agent", "mcp", "scaredy", "gmcat"],
+  "homepage": "https://scaredy.gmcat.io/agents/",
+  "repository": { "type": "git", "url": "git+https://github.com/GmCat-dev/scaredy.git", "directory": "agent" },
+  "bugs": { "url": "https://github.com/GmCat-dev/scaredy/issues" },
+  "license": "AGPL-3.0-only",
+  "author": "GmCat (https://gmcat.io)"
+}

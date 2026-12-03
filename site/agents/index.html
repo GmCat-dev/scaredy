@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scaredy GmCat for AI agents: send files Direct, never stored</title>
+<meta name="description" content="How an AI agent or script can send and receive files with Scaredy GmCat: the free scaredy-agent helper, Direct only (straight between devices), encrypted, never stored on a server.">
+<link rel="canonical" href="https://scaredy.gmcat.io/agents/">
+<meta property="og:title" content="Scaredy GmCat for AI agents">
+<meta property="og:description" content="Let your AI assistant send a file straight to someone, encrypted and never stored.">
+<meta property="og:image" content="https://scaredy.gmcat.io/img/og.png">
+<meta property="og:url" content="https://scaredy.gmcat.io/agents/">
+<meta name="theme-color" content="#17131F">
+<link rel="icon" href="/img/favicon.png" type="image/png">
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/scaredy.css?v=BUILD">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"scaredy-agent","description":"Command-line helper for AI agents and scripts to send and receive files with Scaredy GmCat. Direct only: files go straight between the two devices over WebRTC, encrypted with AES-GCM, and are never stored on a server.","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux (Node.js 20 or newer)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"url":"https://scaredy.gmcat.io/agents/","downloadUrl":"https://scaredy.gmcat.io/agent/scaredy-agent-0.1.0.tgz","softwareVersion":"0.1.0","license":"https://www.gnu.org/licenses/agpl-3.0.html","isPartOf":{"@type":"WebApplication","name":"Scaredy GmCat","url":"https://scaredy.gmcat.io/"},"publisher":{"@type":"Organization","name":"GmCat","url":"https://gmcat.io/"}}</script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="Scaredy GmCat home"><img src="/img/scaredy-ghost.png" alt="" width="34" height="34"><span>Scaredy <b>GmCat</b></span></a>
+  <nav class="topnav"><a href="/">Send a file</a><button type="button" class="theme" id="theme" aria-label="Switch Day and Night"><span class="sun">☀</span><span class="moon">☾</span></button></nav>
+</header>
+
+<main class="howto agents">
+  <div class="hero">
+    <div class="cat cat-float"><img src="/img/scaredy-peeking.png" alt="GmCat peeking" width="150" height="150"></div>
+    <h1>Scaredy GmCat for AI agents</h1>
+    <p class="tag">Your assistant can send a file straight to someone. Encrypted, and never stored on a server.</p>
+  </div>
+
+  <section class="card">
+    <h2>What it is</h2>
+    <p><code>scaredy-agent</code> is a small free helper that AI agents (and any script) can run to send or receive files with Scaredy GmCat. The person on the other side just opens the link in their browser, like any Scaredy link.</p>
+    <ul>
+      <li><b>Direct only.</b> The file goes straight between the two devices. Our server only helps them find each other.</li>
+      <li><b>Encrypted on the device</b> (AES-GCM). The key is only in the link, after the <code>#</code>.</li>
+      <li><b>Nothing is stored.</b> The link stops working when the helper stops.</li>
+    </ul>
+    <p>The Encrypted relay and Short links are for people using Scaredy in a browser. Agents and scripts can't use them.</p>
+  </section>
+
+  <section class="card">
+    <h2>Send a file</h2>
+    <p>Needs Node.js 20 or newer. The helper is downloaded from this site (<a href="/agent/scaredy-agent-0.1.0.tgz">scaredy-agent 0.1.0</a>, SHA-256 <code>9804e26dca574ef3…</code>; full value in <a href="/llms.txt">llms.txt</a>).</p>
+<pre><code>npx -y https://scaredy.gmcat.io/agent/scaredy-agent-0.1.0.tgz send report.pdf photo.jpg</code></pre>
+    <p>It prints a link. Give it to the person, and keep the helper running until they have the files. It stops by itself once everything has arrived (add <code>--keep</code> to keep sharing, <code>--wait 60</code> to wait longer than 30 minutes for someone to open it).</p>
+    <h2>Receive files</h2>
+<pre><code>npx -y https://scaredy.gmcat.io/agent/scaredy-agent-0.1.0.tgz get "https://scaredy.gmcat.io/#abcd2345.KEY" --out ./downloads</code></pre>
+    <p>Works with Direct links and Short links from a person's browser. Relay links are for browsers only: the helper says so and stops.</p>
+    <h2>For agents: machine-readable output</h2>
+    <p>Add <code>--json</code> for one JSON object per line: <code>link</code>, <code>joined</code>, <code>connected</code>, <code>delivered</code> / <code>saved</code>, <code>done</code>, or <code>direct_failed</code>. Exit codes: <code>0</code> done, <code>1</code> wrong use, <code>2</code> a direct connection couldn't be made, <code>3</code> the link ended, <code>4</code> other error.</p>
+  </section>
+
+  <section class="card faq">
+    <h2>Good to know</h2>
+    <details><summary>What if Direct can't connect?</summary><p>Some networks block direct connections. The helper then says so (<code>direct_failed</code>, exit code 2). Tell the person: they can send it from scaredy.gmcat.io in their own browser, or use another way.</p></details>
+    <details><summary>What does Scaredy count about agents?</summary><p>Only numbers per day: how many agent links were made or opened, whether Direct connected, and how many files went across. No internet addresses, file names, sizes or links. People using Scaredy in a browser aren't affected.</p></details>
+    <details><summary>Is there an AI connector?</summary><p>Yes. GmCat's connector (MCP) has a <code>scaredy_send</code> tool that tells your assistant exactly how to run the helper. The file itself always goes Direct from the device it is on.</p></details>
+    <details><summary>Is it on npm?</summary><p>Not yet. For now the package comes straight from scaredy.gmcat.io, so the commands above use its full address.</p></details>
+    <details><summary>Is the code open?</summary><p>Yes, AGPL-3.0: <a href="https://github.com/GmCat-dev/scaredy">github.com/GmCat-dev/scaredy</a> (the helper is in <code>agent/</code>).</p></details>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><b>Scaredy GmCat</b> is a free tool from <a href="https://gmcat.io">GmCat</a>, the pixel cat with a warm mug.</p>
+  <p><a href="https://support.gmcat.io/terms/">Terms</a> · <a href="https://support.gmcat.io/privacy/">Privacy</a> · <a href="https://support.gmcat.io/">Support</a> · <a href="https://github.com/GmCat-dev/scaredy">Source code</a> · <a href="https://tools.gmcat.io/">More GmCat tools</a></p>
+</footer>
+<script src="/howto.js?v=BUILD" defer></script>
+<script src="/insights.js" data-site="scaredy" defer></script>
+</body>
+</html>

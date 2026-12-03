@@ -1,5 +1,5 @@
 [Unit]
-Description=Scaredy GmCat (signalling + encrypted relay; stores nothing)
+Description=Scaredy GmCat (signalling + encrypted relay; stores no files; daily agent counts only)
 After=network.target
 
 [Service]
@@ -11,6 +11,9 @@ Environment=SCAREDY_PORT=4186
 Environment=SCAREDY_ORIGINS=https://scaredy.gmcat.io
 Restart=on-failure
 RestartSec=3
+# daily counts of AI agent use only (agentstats.py): /var/lib/gmcat-scaredy/agent-stats.json
+StateDirectory=gmcat-scaredy
+StateDirectoryMode=0750
 MemoryMax=400M
 NoNewPrivileges=true
 PrivateTmp=true

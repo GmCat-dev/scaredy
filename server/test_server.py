@@ -14,7 +14,10 @@ import unittest
 import urllib.error
 import urllib.request
 
+import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
+STATS_FILE = os.path.join(tempfile.mkdtemp(prefix="scaredy-test-"), "agent-stats.json")
+os.environ.update(SCAREDY_AGENT_STATS=STATS_FILE, SCAREDY_AGENT_STATS_EVERY="0")   # agent counts: a temp file, saved at once
 SERVER = os.path.join(HERE, "server.py") if os.path.exists(os.path.join(HERE, "server.py")) else os.path.join(HERE, "..", "server", "server.py")
 
 
@@ -151,6 +154,78 @@ class Scaredy(unittest.TestCase):
 
     def test_other_sites_cannot_post(self):
         st, _ = self.call("POST", "/api/rooms", {"mode": "direct"}, headers={"Origin": "https://evil.example"}); self.assertEqual(st, 403)
+
+    # ---- agents and scripts: Direct only (2026-12-03) ----
+    AGENT = {"name": "scaredy-agent", "version": "0.1.0"}
+
+    def stats(self):
+        with open(STATS_FILE) as f:
+            return json.load(f)["days"][time.strftime("%Y-%m-%d", time.gmtime())]
+
+    def test_agents_may_not_make_relay_or_short_rooms(self):
+        for mode in ("relay", "short"):
+            st, d = self.call("POST", "/api/rooms", {"mode": mode, "key": "a" * 22, "agent": self.AGENT})
+            self.assertEqual((st, d.get("code")), (403, "direct_only"))
+            st, d = self.call("POST", "/api/rooms", {"mode": mode, "key": "a" * 22}, headers={"Origin": ""})   # a script, no Origin
+            self.assertEqual((st, d.get("code")), (403, "direct_only"))
+        self.assertGreaterEqual(self.stats()["relay_refused"], 4)
+
+    def test_agent_direct_room_never_falls_back(self):
+        before = self.stats().get("rooms", 0) if os.path.exists(STATS_FILE) else 0
+        r = self.room("direct", fallback=True, agent=self.AGENT)
+        _, j = self.call("POST", "/api/%s/join" % r["room"], {})
+        self.assertFalse(j["fallback"])
+        st, d = self.call("POST", "/api/%s/send" % r["room"], {"token": r["token"], "to": j["peer"], "data": {"type": "relay", "n": 0}})
+        self.assertEqual((st, d.get("code")), (403, "direct_only"))
+        st, _ = self.call("POST", "/api/%s/relay/%s/0" % (r["room"], j["peer"]), raw=b"x",
+                          headers={"X-Scaredy-Token": r["token"], "Content-Type": "application/octet-stream"})
+        self.assertIn(st, (400, 403))
+        s = self.stats(); self.assertEqual(s["rooms"], before + 1); self.assertGreaterEqual(s["clients"]["scaredy-agent 0.1.0"], 1)
+        self.call("POST", "/api/%s/close" % r["room"], {"token": r["token"]})
+
+    def test_agent_joining_a_human_room_is_never_switched_to_the_relay(self):
+        r = self.room("direct", fallback=True)                                   # a person in a browser, fallback on
+        _, j = self.call("POST", "/api/%s/join" % r["room"], {"agent": self.AGENT})
+        self.assertFalse(j["fallback"])
+        st, d = self.call("POST", "/api/%s/send" % r["room"], {"token": r["token"], "to": j["peer"], "data": {"type": "relay", "n": 0}})
+        self.assertEqual((st, d.get("code")), (403, "direct_only"))
+        _, j2 = self.call("POST", "/api/%s/join" % r["room"], {})               # a person can still be switched
+        st, _ = self.call("POST", "/api/%s/send" % r["room"], {"token": r["token"], "to": j2["peer"], "data": {"type": "relay", "n": 0}})
+        self.assertEqual(st, 200)
+        self.call("POST", "/api/%s/close" % r["room"], {"token": r["token"]})
+
+    def test_agent_in_a_relay_room_gets_no_pieces(self):
+        r = self.room("relay")
+        _, j = self.call("POST", "/api/%s/join" % r["room"], {"agent": self.AGENT})
+        self.assertIn("direct_only", j)
+        st, _ = self.call("POST", "/api/%s/relay/%s/0" % (r["room"], j["peer"]), raw=b"x",
+                          headers={"X-Scaredy-Token": r["token"], "Content-Type": "application/octet-stream"})
+        self.assertEqual(st, 403)
+        st, _ = self.call("GET", "/api/%s/relay/%s/0?token=%s" % (r["room"], j["peer"], j["token"]))
+        self.assertEqual(st, 403)
+        self.call("POST", "/api/%s/close" % r["room"], {"token": r["token"]})
+
+    def test_people_in_browsers_are_unchanged_and_uncounted(self):
+        before = json.dumps(self.stats()) if os.path.exists(STATS_FILE) else ""
+        r = self.room("relay"); r3 = self.room("short", key="b" * 22); r2 = self.room("direct", fallback=True)
+        _, j = self.call("POST", "/api/%s/join" % r2["room"], {}); self.assertTrue(j["fallback"])
+        after = json.dumps(self.stats()) if os.path.exists(STATS_FILE) else ""
+        self.assertEqual(before, after)
+        st, _ = self.call("POST", "/api/%s/report" % r2["room"], {"token": r2["token"], "event": "connected"})
+        self.assertEqual(st, 403)                                               # only agents report
+        for x in (r, r2, r3):
+            self.call("POST", "/api/%s/close" % x["room"], {"token": x["token"]})
+
+    def test_agent_reports_are_counted(self):
+        r = self.room("direct", agent=self.AGENT)
+        b = self.stats()
+        for ev in ("connected", "sent", "sent", "received", "failed", "nonsense"):
+            st, _ = self.call("POST", "/api/%s/report" % r["room"], {"token": r["token"], "event": ev}); self.assertEqual(st, 200)
+        a = self.stats()
+        d = lambda k: a.get(k, 0) - b.get(k, 0)
+        self.assertEqual((d("connected"), d("files_sent"), d("files_received"), d("failed")), (1, 2, 1, 1))
+        self.assertNotIn(r["room"], json.dumps(a))                              # counts only, never room ids
+        self.call("POST", "/api/%s/close" % r["room"], {"token": r["token"]})
 
 
 class BusyRelay(unittest.TestCase):

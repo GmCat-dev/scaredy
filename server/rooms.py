@@ -29,6 +29,15 @@ never send to a server, so we can't read it either way (relay or direct).
                                       piece before n, so a piece cut off by a dropped connection can be asked for again
                                       and each piece is deleted as soon as the next one is asked for (v5)
 
+Agents (2026-12-03): AI agents and scripts get Direct only, so they never use our bandwidth.
+  - "Agent" = the request carries {agent: {name, version}} (our scaredy-agent helper does), or it has no Origin header
+    (every browser sends one with these POSTs; scripts usually don't), counted as an unnamed script.
+  - Rooms an agent makes: mode "relay"/"short" are refused (403, code "direct_only"); fallback is always off.
+  - Joins by an agent: that person can never be switched to the relay ({type: "relay"} refused), even if a human's
+    room allows fallback; relay reads/writes for agent rooms or agent people are refused.
+  - POST /api/<room>/report {token, event: "connected"|"failed"|"sent"|"received"}: the agent says how it went (counted only).
+  Counts (no IPs, ids, names or sizes) live in agentstats.py.
+
 Clean-up (v5, 2026-11-20, like Drop's cleanup loop): a background sweep every CLEAN_EVERY seconds deletes closed or
 abandoned rooms with any relay pieces still in them, people who stopped checking in, and old rate-limit entries, even
 when nobody else visits. A receiver who leaves ("bye") is removed at once, with anything waiting for them.
@@ -42,6 +51,8 @@ import secrets
 import threading
 import time
 import urllib.parse
+
+import agentstats
 
 ALPHABET = "23456789abcdefghjkmnpqrstuvwxyz"
 ROOM_RE = re.compile(r"^[%s]{8}$" % ALPHABET)
@@ -129,6 +140,20 @@ def _queue(room, who):
     return room["sender_q"] if who == "sender" else room["peers"][who]["q"]
 
 
+DIRECT_ONLY = ("Agents and scripts can use Direct only (straight between the two devices). The encrypted relay and "
+               "Short links are for people using scaredy.gmcat.io in a browser.")
+
+
+def _agent(h, d):
+    """(is_agent, client label or None) for this request."""
+    label = agentstats.client_label(d.get("agent")) if isinstance(d, dict) else None
+    if label:
+        return True, label
+    if isinstance(d, dict) and d.get("agent"):
+        return True, None                          # said it's an agent, but no usable name: counted as a script
+    return not h.headers.get("Origin"), None
+
+
 def handle(h, method, parts):
     """h is the Drop request handler. Returns True when it answered the request."""
     q = urllib.parse.parse_qs(urllib.parse.urlsplit(h.path).query)
@@ -138,9 +163,16 @@ def handle(h, method, parts):
             d = h.read_json()
         except ValueError:
             return h.error(400, "Bad request.") or True
+        if not isinstance(d, dict):
+            return h.error(400, "Bad request.") or True
         mode = d.get("mode") if d.get("mode") in ("relay", "short") else "direct"
+        is_agent, client = _agent(h, d)
+        if is_agent and mode != "direct":
+            agentstats.count("relay_refused")
+            h.send_json(403, {"error": DIRECT_ONLY, "code": "direct_only"})
+            return True
         key = d.get("key") if mode == "short" else None
-        fallback = bool(d.get("fallback")) and mode == "direct"   # v6: never for Short links (the server holds their key)
+        fallback = bool(d.get("fallback")) and mode == "direct" and not is_agent   # v6: never for Short links; agents: never
         if mode == "short" and not (isinstance(key, str) and re.match(r"^[A-Za-z0-9_-]{16,64}$", key)):
             h.error(400, "Bad request.")
             return True
@@ -159,8 +191,10 @@ def handle(h, method, parts):
             token = secrets.token_urlsafe(24)
             ROOMS[rid] = {"id": rid, "mode": mode, "sender_token": _h(token), "sender_seen": t, "created": t, "visitor": v,
                           "closed": False, "sender_q": [], "peers": {}, "relay_bytes": 0, "key": key,
-                          "leaving": 0, "sender_gen": 0, "fallback": fallback}
+                          "leaving": 0, "sender_gen": 0, "fallback": fallback, "agent": is_agent}
             STATS["rooms"] += 1
+        if is_agent:
+            agentstats.count("rooms" if client else "script_rooms", client)
         h.send_json(201, {"room": rid, "token": token, "mode": mode})
         return True
 
@@ -187,18 +221,46 @@ def handle(h, method, parts):
         return True
 
     if method == "POST" and action == "join" and len(parts) == 4:
+        try:
+            jd = h.read_json()
+        except ValueError:
+            jd = {}
+        is_agent, client = _agent(h, jd)
         with LOCK:
             if len(room["peers"]) >= MAX_PEERS:
                 h.error(429, "Too many people are connected to this link right now. Try again in a minute.")
                 return True
             pid, token = "p" + secrets.token_hex(4), secrets.token_urlsafe(24)
-            room["peers"][pid] = {"token": _h(token), "seen": t, "q": [], "relay": {}, "relay_next": 0, "epoch": 0}
+            room["peers"][pid] = {"token": _h(token), "seen": t, "q": [], "relay": {}, "relay_next": 0, "epoch": 0,
+                                  "agent": is_agent}
             room["sender_q"].append({"type": "join", "peer": pid})
             LOCK.notify_all()
-        out = {"peer": pid, "token": token, "mode": room["mode"], "fallback": room.get("fallback", False)}
+        if is_agent:
+            agentstats.count("joins" if client else "script_joins", client)
+        out = {"peer": pid, "token": token, "mode": room["mode"], "fallback": room.get("fallback", False) and not is_agent,
+               "agent_sender": bool(room.get("agent"))}   # the page then says the sender can only use Direct
+        if is_agent and room["mode"] == "relay":
+            agentstats.count("relay_refused")
+            out["direct_only"] = DIRECT_ONLY                # it may join, but no relay pieces will ever reach it
         if room["mode"] == "short":
             out["key"] = room["key"]        # short links carry no key; it lives only in this room's memory
         h.send_json(200, out)
+        return True
+
+    if method == "POST" and action == "report" and len(parts) == 4:
+        try:
+            d = h.read_json()
+        except ValueError:
+            return h.error(400, "Bad request.") or True
+        with LOCK:
+            who = _who(room, d.get("token"))
+            mine = who == "sender" and room.get("agent") or (who in room["peers"] and room["peers"][who].get("agent"))
+        if not mine:
+            return h.error(403, "Not allowed.") or True
+        ev = {"connected": "connected", "failed": "failed", "sent": "files_sent", "received": "files_received"}.get(d.get("event"))
+        if ev:
+            agentstats.count(ev)
+        h.send_json(200, {"ok": True})
         return True
 
     if method == "POST" and action in ("send", "close", "resume") and len(parts) == 4:
@@ -242,6 +304,11 @@ def handle(h, method, parts):
                     return True
             elif to != "sender":
                 h.error(403, "Not allowed.")
+                return True
+            if who == "sender" and isinstance(d.get("data"), dict) and d["data"].get("type") == "relay" and \
+                    (room.get("agent") or room["peers"][to].get("agent")):
+                agentstats.count("relay_refused")
+                h.send_json(403, {"error": DIRECT_ONLY, "code": "direct_only"})
                 return True
             box = _queue(room, to)
             if who == "sender" and isinstance(d.get("data"), dict) and d["data"].get("type") == "relay":
@@ -295,6 +362,11 @@ def handle(h, method, parts):
         pid, n = parts[4], int(parts[5])
         if room["mode"] != "relay" and (room["peers"].get(pid) or {}).get("via") != "relay":
             h.error(400, "This link doesn't use the relay.")
+            return True
+        if room.get("agent") or (room["peers"].get(pid) or {}).get("agent"):
+            if method == "POST":
+                h.drain()
+            h.send_json(403, {"error": DIRECT_ONLY, "code": "direct_only"})
             return True
         if method == "POST":
             size = int(h.headers.get("Content-Length") or 0)

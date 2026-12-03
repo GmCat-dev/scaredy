@@ -757,7 +757,7 @@
     $("send").hidden = true; $("recv").hidden = false; $("why").hidden = true; $("compare").hidden = true;
     var key = null, me = null, token = null, mode = null, poll = null, pc = null, dc = null, ended = false, pendingIce = [], lastGot = 0, stallTimer = null;
     var list = [], items = {}, current = null, wanted = [], saved = 0;   // items[id] = {meta, parts, got, state, url}
-    var epoch = 0, relayGen = 0, resumeIds = [], everOpen = false, canFallback = false;      // v3: the sender's page can reload and come back
+    var epoch = 0, relayGen = 0, resumeIds = [], everOpen = false, canFallback = false, agentSender = false;      // v3: the sender's page can reload and come back
     var pipe = null, pipeWorks = false;                               // v11: big files stream into a download (Pipe)
     /* v13: ask the sender to look for a faster route (a spare connection) when this device's network changes, or while
        files come slowly. The current transfer keeps going meanwhile; the sender decides if a spare is allowed. */
@@ -980,7 +980,7 @@
     function badKey() { ended = true; stopAll(); mood("recv-img", "recv-cat", "eek"); $("recv-title").textContent = "That key doesn't fit."; status("This link's key doesn't match. Check you copied the whole link, including the part after the #."); $("r-file").hidden = true; }
 
     api("POST", room + "/join", {}).then(function (d) {
-      me = d.peer; token = d.token; mode = d.mode; canFallback = !!d.fallback;
+      me = d.peer; token = d.token; mode = d.mode; canFallback = !!d.fallback; agentSender = !!d.agent_sender;
       var k = keyB64 || d.key; if (!k) throw Object.assign(new Error("This link is missing its key."), { code: "nokey" });
       return importKey(unb64u(k));
     }).then(function (k) {
@@ -995,6 +995,7 @@
     function blockedMsg() {
       if (!$("r-file").hidden || ended || mode === "relay" || (dc && dc.readyState === "open")) return;
       mood("recv-img", "recv-cat", "eek"); $("recv-title").textContent = "Eek.";
+      if (agentSender) { status("Couldn't sneak through. This link comes from an AI assistant or app, which can only send Direct, and your network or theirs blocks direct connections. Ask them to send it another way, or try another network."); return; }   // agents: Direct only (2026-12-03)
       status(canFallback ? "Direct is blocked here. Switching to the encrypted relay…" : "Couldn't sneak through. Your network or the sender's blocks direct connections. Ask the sender to tap \u201cSend through the relay instead\u201d next to you on their page. Keep this page open.");
     }
     function toRelay(start) {

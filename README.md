@@ -28,6 +28,7 @@ This repository is published so anyone can check that Scaredy does what its page
 | Moving to a faster route without stopping (a phone joins Wi-Fi, or files come slowly) | `site/scaredy.js`: `spareTry()` + `directOffer(…, spare)` on the sender, `spareAnswer()` + `renew()` on the receiver (never for people sent through the Encrypted relay on purpose) |
 | The service: signalling + relay, memory only | [`server/rooms.py`](server/rooms.py) (the API is listed at the top), `server/server.py` |
 | Limits (fair use, rate limits) | top of `server/rooms.py` and `server/server.py` |
+| AI agents and scripts: Direct only, daily counts only | `server/rooms.py` ("Agents"), [`server/agentstats.py`](server/agentstats.py), the helper in [`agent/`](agent/) |
 | Tests | `python3 server/test_server.py` |
 | Example Nginx + systemd setup | `server/nginx-example.conf`, `server/gmcat-scaredy.service` |
 | Page analytics (cookieless page counts, honours Do Not Track) | `site/insights.js` |

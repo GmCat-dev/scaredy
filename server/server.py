@@ -2,7 +2,7 @@
 """Scaredy GmCat (scaredy.gmcat.io): send a file without leaving it on anyone's server. Claude, 2026-11-19.
 
 Python standard library only. Listens on 127.0.0.1; Nginx serves the static site and passes /api/ here.
-Nothing is written to disk: rooms (rooms.py) live in memory. No IP addresses are stored: rate limits use a salted
+Nothing about files or people is written to disk: rooms (rooms.py) live in memory (agentstats.py saves daily counts of agent use only). No IP addresses are stored: rate limits use a salted
 hash that only lives in memory and changes every time the service starts.
 
 Environment:
@@ -11,6 +11,9 @@ Environment:
   SCAREDY_ORIGINS       comma-separated origins allowed to POST (default https://scaredy.gmcat.io)
   SCAREDY_PAY_URL       GmCat Pay for the tip jar (default http://127.0.0.1:4201, Pay on the same server)
   SCAREDY_PAY_KEY_FILE  file holding Scaredy's GmCat Pay site key (default /etc/gmcat-scaredy/pay-key); no file = no tips
+
+Agents (2026-12-03): AI agents and scripts may use Direct only, never the relay or Short links (see
+rooms.py "Agents"). Their use is counted (counts only) in agentstats.py: the one file this service writes.
 
 Tip jar (2026-11-20): POST /api/tip {usd: 1|3|5|10} -> {url} of a GmCat Pay checkout. The key never reaches the page.
 """
@@ -30,6 +33,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rooms  # noqa: E402
+import agentstats  # noqa: E402
+import signal  # noqa: E402
 
 PORT = int(os.environ.get("SCAREDY_PORT", "4186"))
 DEV_STATIC = os.environ.get("SCAREDY_DEV_STATIC", "")
@@ -216,6 +221,8 @@ def prune_loop():
 
 
 def main():
+    agentstats.start()
+    signal.signal(signal.SIGTERM, lambda *a: sys.exit(0))   # systemd stop: save the agent counts (atexit) first
     rooms.start_cleanup()
     threading.Thread(target=prune_loop, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)

@@ -321,3 +321,10 @@ body.dragging .drop:not([hidden]) { background: color-mix(in srgb, var(--lav) 14
 .fit-act .btn { padding: 8px 14px; font-size: 15px; }
 .fit-here { display: inline-block; font-size: 13px; font-weight: 700; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 4px 10px; }
 .foot-tools { font-weight: 700; }
+
+/* For AI agents page (2026-12-03): commands people and agents can copy */
+.agents pre { background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; overflow-x: auto; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin: 8px 0 14px; white-space: pre; }
+.agents code { font: 0.92em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+.agents pre code { background: none; border: 0; padding: 0; }
+.agents .card p, .agents .card li { line-height: 1.6; }
+.agents .card ul { padding-left: 20px; margin: 6px 0 10px; }
