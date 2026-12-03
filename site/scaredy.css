@@ -177,7 +177,7 @@ html[data-theme="dark"] .qr summary { --nudge: var(--orange); }
 @keyframes peek { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .trail, .mover { transition: none; } .strip.idle .mover { animation: none; } }
 
-/* ---- top bar link + how-to guide (2026-11-20 for a step-by-step guide like the music site's) ---- */
+/* ---- top bar link + how-to guide (2026-11-20, asked for a step-by-step guide like the music site's) ---- */
 .topnav { display: flex; align-items: center; gap: 12px; }
 .topnav a { color: var(--ink); font-weight: 800; text-decoration: none; font-size: 15px; }
 .topnav a:hover { color: var(--orange); }
@@ -305,3 +305,19 @@ body.dragging .drop:not([hidden]) { background: color-mix(in srgb, var(--lav) 14
 .vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; opacity: 0; }
 .drop { position: relative; }
 .drop:has(.vh:focus-visible) { outline: 3px solid var(--orange); outline-offset: 3px; }
+
+/* "Two ways to send a file": Scaredy <-> GmCat Drop cross-promotion (2026-12-03). Same card on drop.gmcat.io. */
+.fit-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.fit-col { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--field); }
+.fit-col.here { background: color-mix(in srgb, var(--peach) 30%, var(--panel)); }
+.fit-top { display: flex; align-items: center; gap: 10px; }
+.fit-top img { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; flex: none; }
+.fit-top b { font-size: 17px; }
+.fit-top span { display: block; color: var(--muted); font-size: 14px; }
+.fit-col ul { margin: 2px 0 6px; padding-left: 18px; font-size: 14px; color: var(--muted); }
+.fit-col li { margin: 2px 0; }
+.fit-best { font-size: 14px; margin: 0; }
+.fit-act { margin-top: auto; padding-top: 4px; }
+.fit-act .btn { padding: 8px 14px; font-size: 15px; }
+.fit-here { display: inline-block; font-size: 13px; font-weight: 700; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 4px 10px; }
+.foot-tools { font-weight: 700; }

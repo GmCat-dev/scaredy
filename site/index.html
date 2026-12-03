@@ -72,13 +72,31 @@
       <p class="trust">No account. No ads. No tracking. Close this page and the link disappears.</p>
     </div>
 
+    <section class="card fit" aria-labelledby="fit-h">
+      <h2 id="fit-h">Two ways to send a file</h2>
+      <div class="fit-grid">
+        <div class="fit-col here">
+          <div class="fit-top"><img src="/img/scaredy-ghost.png" alt="" width="44" height="44"><div><b>Scaredy GmCat</b><span>Straight from your browser to theirs.</span></div></div>
+          <ul><li>Nothing is stored on any server</li><li>No size limit when it connects directly</li></ul>
+          <p class="fit-best"><b>Best when</b> you're both online at the same time.</p>
+          <div class="fit-act"><span class="fit-here">You're here</span></div>
+        </div>
+        <div class="fit-col">
+          <div class="fit-top"><img src="/img/gmcat-drop.png" alt="" width="44" height="44"><div><b>GmCat Drop</b><span>Upload it, close the tab. They get it later.</span></div></div>
+          <ul><li>Kept up to 12 hours free, longer if you add time</li><li>Files up to 6 GB, or pasted text</li></ul>
+          <p class="fit-best"><b>Best when</b> they can't download right now.</p>
+          <div class="fit-act"><a class="btn" href="https://drop.gmcat.io/">Try GmCat Drop</a></div>
+        </div>
+      </div>
+    </section>
+
     <details class="card scares" open>
       <summary>Things that scare us too</summary>
       <p>Scaredy GmCat works differently from normal file sharing. Your file stays on your device and the other person gets it from your open page. So:</p>
       <ul>
         <li><b>Keep this page open until they have it.</b> Close it, lose your internet, or let your computer sleep, and the link vanishes. You'd need to make a new one.</li>
         <li><b>On a phone, keep the screen on and stay on this page.</b> Phones pause pages in the background, which stops the transfer. A computer works best for sending.</li>
-        <li><b>They must download while you're online.</b> It's not "send now, grab it later". Agree on a time, or send the link when you're both around.</li>
+        <li><b>They must download while you're online.</b> It's not "send now, grab it later". Agree on a time, or send the link when you're both around. <b>Can't stay online?</b> <a href="https://drop.gmcat.io/">GmCat Drop</a> keeps it for you for up to 12 hours, so they can get it later.</li>
         <li><b>If the connection drops partway, it carries on.</b> Scaredy reconnects by itself and the file picks up where it stopped, as long as both pages stay open. If a faster route opens up partway (say their phone joins Wi-Fi), it moves over by itself without starting again; with Encrypted relay it always stays on the relay. A half-finished file is never saved as if it were complete.</li>
         <li><b>Refreshing is fine.</b> Your files and your link come back by themselves, and anyone receiving picks up again. Closing the page is different: the link vanishes, and the copy this browser kept of your files is wiped automatically the next time Scaredy GmCat is opened in this browser, once at least half an hour has passed (your own files on your device aren't touched).</li>
         <li><b>Very big files</b> (several GB) go straight into the other person's downloads as they arrive. On an iPhone or iPad they may still be too much for the browser.</li>
@@ -192,7 +210,8 @@
 
 <footer class="foot">
   <p><b>Scaredy GmCat</b> is a free tool from <a href="https://gmcat.io">GmCat</a>, the pixel cat with a warm mug.</p>
-  <p><a href="https://support.gmcat.io/terms/">Terms</a> · <a href="https://support.gmcat.io/privacy/">Privacy</a> · <a href="https://support.gmcat.io/">Support</a> · <a href="https://github.com/GmCat-dev/scaredy">Source code</a> · <a href="https://tools.gmcat.io/">More GmCat tools</a> · <a href="https://drop.gmcat.io/">GmCat Drop</a></p>
+  <p><a href="https://support.gmcat.io/terms/">Terms</a> · <a href="https://support.gmcat.io/privacy/">Privacy</a> · <a href="https://support.gmcat.io/">Support</a> · <a href="https://github.com/GmCat-dev/scaredy">Source code</a> · <a href="https://tools.gmcat.io/">More GmCat tools</a></p>
+  <p class="foot-tools">GmCat file tools: <a href="https://scaredy.gmcat.io/">Scaredy GmCat</a> · <a href="https://drop.gmcat.io/">Drop</a></p>
 </footer>
 
 <dialog class="ask tipbox" id="tip">
